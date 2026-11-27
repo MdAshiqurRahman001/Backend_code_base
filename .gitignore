@@ -1,8 +1,8 @@
 node_modules
-# Keep environment variables out of version control
-.env
+# RULE: .env is intentionally tracked in git. NEVER add .env to this file.
+# Only machine-local overrides (.env*.local) are ignored.
 .env*.local
 dist
 .vercel
 postman
-.postman
+.postman
