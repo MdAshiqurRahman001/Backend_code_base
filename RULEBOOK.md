@@ -44,7 +44,20 @@ This file now carries every rule that used to live in `AGENTS.md` (which, as in 
 
 This repo is backend only: no `backend/`, `frontend/` or `app/` folders. The backend rules live here.
 
-- MUST follow the module layout: `src/app/modules/<Name>/<name>.{routes|route}.ts, .controller.ts, .service(s).ts, .validation.ts, .utils.ts`, registered in `src/app/routes/index.ts`. Keep existing folder/file spellings (`helpars`, `user.route.ts`, `user.services.ts`, `Websocket/`).
+### Mandatory module structure and code style (owner rule, 2026-12-03)
+- MUST NEVER write backend code outside this structure. Every backend feature is a module folder `src/app/modules/<name>/` with exactly these five files, no more, no fewer:
+  - `<name>.controller.ts`
+  - `<name>.routes.ts` (`user.route.ts` is the one existing spelling exception)
+  - `<name>.service.ts` (`user.services.ts` is the one existing spelling exception)
+  - `<name>.utils.ts`
+  - `<name>.validation.ts`
+  Reference modules (match your screenshot): `subscriptionoffer/`, `User/`, `usersubscription/`.
+- MUST write the code inside each file in the exact style of `subscriptionoffer/` (templates in GUIDELINE.md "Module file template"). Copy that module's shape; do not invent another one.
+- MUST register every module in `src/app/routes/index.ts` (`moduleRoutes` array, plural path).
+- MUST keep each layer in its own file: routes only wire `auth` → `validateRequest` → controller; controllers only call the service and `sendResponse`; Prisma and business rules live only in the service; types, filter/search field lists and converters live in utils; zod schemas live in validation. No inline handlers in routes, no Prisma in controllers.
+- MUST NOT add helper, util, constants, types, dto, interface or index files to a module folder. Shared code goes in `src/shared/`, `src/helpars/` or `src/interfaces/`.
+- A change that does not fit this structure needs the owner's explicit approval first.
+- Keep existing folder/file spellings (`helpars`, `Websocket/`, `Auth/`, `notification/`).
 - MUST wrap controllers in `catchAsync` and answer with `sendResponse`.
 - MUST validate request bodies with a zod schema through `validateRequest`; schemas use `.strict()`.
 - MUST import the single Prisma client from `src/shared/prisma.ts`; MUST NOT create another `PrismaClient`.

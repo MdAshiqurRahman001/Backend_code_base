@@ -60,6 +60,7 @@ Stop and ask me when:
 ## Repo-specific notes for the loop
 - Commits include `.env` files per RULEBOOK.md (never excluded). Never print secret values in chat, docs or commits.
 - Tasks marked BLOCKED in TASKS.md need the owner's answer to the linked PRD open question: stop and ask.
+- MANDATORY: never write backend code outside the module structure (`<name>.controller.ts`, `.routes.ts`, `.service.ts`, `.utils.ts`, `.validation.ts` in `src/app/modules/<name>/`) and the exact code style of `subscriptionoffer/`. Rule in `RULEBOOK.md` (Backend), template in `GUIDELINE.md` ("Module file template").
 - Phase 0 (S01–S15) is already in the code; start at T01.
 
 ## DEPLOYMENT

@@ -18,6 +18,16 @@ Paths are relative to the repo root.
 3. Review the generated code: the scaffold has no ownership checks, returns full rows, and accepts arbitrary filters. Fix those before use.
 4. Document the new endpoints in `docs/System_Design.md` §5, the screen in `docs/Screen_by_screen.md`, the task in `docs/TASKS.md`.
 
+### Module file template (mandatory style)
+Source of truth: `src/app/modules/subscriptionoffer/`. Replace `Xyz`/`xyz` with the module name (lower-case file names, PascalCase in Prisma and types). Rule: [RULEBOOK.md](RULEBOOK.md) "Mandatory module structure and code style".
+
+- **`xyz.routes.ts`**: `const router = express.Router();`, one line per route, then `export const xyzRoutes = router;`. Middleware order: `auth(...)` → `validateRequest(xyzValidation.createSchema|updateSchema)` → `xyzController.handler`. Single quotes, no inline handlers. Standard routes: `POST /`, `GET /`, `GET /get/by/userId`, `PUT /:id`, `DELETE /:id`.
+- **`xyz.controller.ts`**: one `// <action> Xyz` comment above each handler; each handler is `const name = catchAsync(async (req: Request, res: Response) => { const result = await xyzService.name(...); sendResponse(res, { statusCode: httpStatus.X, success: true, message: 'Xyz ... successfully', data: result }); });`. List handlers use `pick(req.query, ['limit','page','sortBy','sortOrder'])` and `pick(req.query, xyzFilterableFields)`. Create uses `httpStatus.CREATED`; the owner id comes from `req.user.id`. End with `export const xyzController = { ... };`.
+- **`xyz.service.ts`**: arrow functions with a `// <action> Xyz` comment, Prisma through `import prisma from "../../../shared/prisma"`, expected failures as `throw new ApiError(httpStatus.NOT_FOUND, 'Xyz not found', 'XYZ_NOT_FOUND')`. List function = `paginationHelper.calculatePagination`, `searchTerm` OR over `xyzSearchAbleFields` with `mode: "insensitive"`, filters/range (`Min`/`Max`) into `AND`, return `{ meta: { total, page, limit }, data }`. Update reads the existing row first and uses `data.field ?? existing.field`. End with `export const xyzService = { ... };`.
+- **`xyz.utils.ts`**: `IXyzFilterRequest` type, `BOOLEAN_FIELDS`, `toBoolean`, `NUMBER_FIELDS`, `toNumber`, `xyzSearchAbleFields`, `xyzFilterableFields` (in that order).
+- **`xyz.validation.ts`**: `createSchema` and `updateSchema` with zod, every field carrying `required_error` / `invalid_type_error`, `.optional()` on every update field, `z.nativeEnum(...)` with `errorMap` for enums, `.strict()` on both, then `export const xyzValidation = { createSchema, updateSchema };`.
+- Known drift (do not copy): `user.route.ts` has an inline `/support/message` handler and `subscriptionoffer.service.ts` has a commented-out block. New code follows the template above, not these.
+
 ### Request flow
 `routes` → `auth(...roles)` (when protected) → `validateRequest(schema)` → controller (`catchAsync`) → service (Prisma) → `sendResponse`.
 - Roles: `auth(UserRole.ADMIN)`; `auth()` means any logged-in user only, so add an ownership check in the service for user-owned data.
