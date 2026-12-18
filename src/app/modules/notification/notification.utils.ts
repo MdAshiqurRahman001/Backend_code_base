@@ -40,3 +40,16 @@ export const notificationFilterableFields = [
     // boolean,
     "read",
 ];
+
+// ===== Custom module utils (kept by npm run generate -- --sync) =====
+
+export type IPushMessage = {
+    notification: { title: string; body: string };
+    token: string;
+}
+
+// FCM message for one device token
+export const buildPushMessage = (title: string, body: string, token: string): IPushMessage => ({
+    notification: { title, body },
+    token,
+});

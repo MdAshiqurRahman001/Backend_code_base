@@ -3,6 +3,7 @@ import { paginationHelper } from "../../../helpars/paginationHelper";
 import { IPaginationOptions } from "../../../interfaces/paginations";
 import admin from "../../../shared/firebase";
 import prisma from "../../../shared/prisma";
+import { buildPushMessage } from "./notification.utils";
 
 //Send Notification 
 const sendNotification = async (
@@ -13,10 +14,7 @@ const sendNotification = async (
 ) => {
   let message;
   if (deviceToken) {
-    message = {
-      notification: { title, body },
-      token: deviceToken,
-    };
+    message = buildPushMessage(title, body, deviceToken);
     console.log(message);
   }
 
@@ -120,10 +118,7 @@ const sendNotificationToGroup = async (notificationData: {
     });
 
     if (user?.fcmToken) {
-      const message = {
-        notification: { title, body },
-        token: user.fcmToken,
-      };
+      const message = buildPushMessage(title, body, user.fcmToken);
 
       await admin.messaging().send(message);
     }

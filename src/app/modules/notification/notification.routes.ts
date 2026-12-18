@@ -1,6 +1,6 @@
 // Notification.routes: Module file for the Notification.routes functionality.
 import express from 'express';
-import { NotificationController } from './notification.controller';
+import { notificationController } from './notification.controller';
 import auth from '../../middlewares/auth';
 import { UserRole } from '@prisma/client';
 
@@ -13,24 +13,24 @@ import { notificationValidation } from "./notification.validation";
 const router = express.Router();
 
 //Send Notification
-router.post('/send-noti', validateRequest(notificationValidation.createSchema), NotificationController.sendNotificationToUser);
+router.post('/send-noti', validateRequest(notificationValidation.createSchema), notificationController.sendNotificationToUser);
 
 // Get all notifications
-router.get('/all-noti', auth(), NotificationController.getAllNotificationsController);
+router.get('/all-noti', auth(), notificationController.getAllNotificationsController);
 
 // Get notifications by user ID
-router.get('/get-noti', auth(), NotificationController.getNotificationByUserIdController);
+router.get('/get-noti', auth(), notificationController.getNotificationByUserIdController);
 
 // Get unread notifications by user ID
-router.get('/unread-noti', auth(), NotificationController.getAllUnreadNotificationsByUser);
+router.get('/unread-noti', auth(), notificationController.getAllUnreadNotificationsByUser);
 
 // Mark notifications as read by user ID
-router.patch('/read-noti', auth(), NotificationController.readNotificationByUserIdController);
+router.patch('/read-noti', auth(), notificationController.readNotificationByUserIdController);
 
 //Send Group Notification
-router.post('/send-group-noti', auth(UserRole.ADMIN), NotificationController.sendNotificationToGroup);
+router.post('/send-group-noti', auth(UserRole.ADMIN), notificationController.sendNotificationToGroup);
 
 //Delete Notification
-router.delete('/delete-noti/:id', auth(), NotificationController.deleteNotification);
+router.delete('/delete-noti/:id', auth(), notificationController.deleteNotification);
 
-export const NotificationRoutes = router;
+export const notificationRoutes = router;

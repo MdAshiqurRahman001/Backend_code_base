@@ -6,6 +6,7 @@ import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import pick from '../../../shared/pick';
 
+// send Notification to one user
 const sendNotificationToUser = catchAsync(async (req: Request, res: Response) => {
   await notificationService.sendNotification(req.body.title, req.body.body, req.body.userId, req.body.deviceToken);
   sendResponse(res, {
@@ -16,6 +17,7 @@ const sendNotificationToUser = catchAsync(async (req: Request, res: Response) =>
   });
 });
 
+// get all Notification
 const getAllNotificationsController = catchAsync(async (req: Request, res: Response) => {
   const options = pick(req.query, ['limit', 'page', 'sortBy', 'sortOrder']);
   const notifications = await notificationService.getAllNotifications(options);
@@ -27,6 +29,7 @@ const getAllNotificationsController = catchAsync(async (req: Request, res: Respo
   });
 });
 
+// get Notification by userId
 const getNotificationByUserIdController = catchAsync(async (req: Request, res: Response) => {
   const options = pick(req.query, ['limit', 'page', 'sortBy', 'sortOrder']);
   const notifications = await notificationService.getNotificationByUserId(req.user.id, options);
@@ -38,6 +41,7 @@ const getNotificationByUserIdController = catchAsync(async (req: Request, res: R
   });
 });
 
+// get unread Notification by userId
 const getAllUnreadNotificationsByUser = catchAsync(async (req: Request, res: Response) => {
   const notifications = await notificationService.getAllUnreadNotificationsByUser(req.user.id);
   sendResponse(res, {
@@ -48,6 +52,7 @@ const getAllUnreadNotificationsByUser = catchAsync(async (req: Request, res: Res
   });
 });
 
+// mark Notification as read by userId
 const readNotificationByUserIdController = catchAsync(async (req: Request, res: Response) => {
   const notifications = await notificationService.readNotificationByUserId(req.user.id);
   sendResponse(res, {
@@ -58,6 +63,7 @@ const readNotificationByUserIdController = catchAsync(async (req: Request, res: 
   });
 });
 
+// send Notification to a group
 const sendNotificationToGroup = catchAsync(async (req: Request, res: Response) => {
   const result = await notificationService.sendNotificationToGroup(req.body);
   sendResponse(res, {
@@ -68,6 +74,7 @@ const sendNotificationToGroup = catchAsync(async (req: Request, res: Response) =
   });
 });
 
+// delete Notification
 const deleteNotification = catchAsync(async (req: Request, res: Response) => {
   const result = await notificationService.deleteNotification(req.params.id);
   sendResponse(res, {
@@ -78,7 +85,7 @@ const deleteNotification = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-export const NotificationController = {
+export const notificationController = {
   sendNotificationToUser,
   getAllNotificationsController,
   getNotificationByUserIdController,
