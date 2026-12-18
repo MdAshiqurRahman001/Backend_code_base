@@ -1,6 +1,9 @@
 # Workflow Status (New_Project_Workflow.pdf)
 
-Last updated: 2026-12-01. Source: the PDF's 12 steps and deliverables tracker. Status is based on what exists in this repo; human-only items are **needs owner**.
+Last updated: 2026-12-18 (maintenance run: backend standard installed, full REST migration, QA-30 loader removed).
+Last synced: 2026-12-18 at HEAD `deb17fd` (marker for the next sync: review `git log --oneline deb17fd..HEAD`).
+
+Previous baseline: 2026-12-01. Source: the PDF's 12 steps and deliverables tracker. Status is based on what exists in this repo; human-only items are **needs owner**.
 
 | Step | Deliverable | Status | Notes |
 |---|---|---|---|
@@ -11,10 +14,10 @@ Last updated: 2026-12-01. Source: the PDF's 12 steps and deliverables tracker. S
 | 5 System Design | `docs/System_Design.md` | Baseline done | Architecture comparison not done; theme/colours N/A (Backend section in the root files). |
 | 6 Screen by screen | `docs/Screen_by_screen.md` | Baseline done | Backend only: entries are API client surfaces, no UI. |
 | 7 Project setup + global rules | root `RULEBOOK.md`, `GUIDELINE.md`, `CLAUDE.md`, `AGENTS.md`; folder `docs/` | Done, one deviation | `AGENTS.md` is the PDF's one line; its former rules were moved into `RULEBOOK.md`. `docs/` exists. `backend/`, `frontend/` and `app/` were not created: backend-only repo, code stays at the repo root (owner decision 2026-12-01). **Deviation from PDF:** no `backend/` folder. |
-| 8 Folder rulebooks | per-folder `RULEBOOK.md` + `GUIDELINE.md` | Done (merged) | Single backend, so the folder rules are the Backend section of the root `RULEBOOK.md` and `GUIDELINE.md`. |
+| 8 Folder rulebooks | per-folder `RULEBOOK.md` + `GUIDELINE.md` | Done (merged; refreshed 2026-12-18) | Single backend, so the folder rules are the Backend section of the root `RULEBOOK.md` and `GUIDELINE.md`. 2026-12-18: replaced with the mandatory five-file REST standard (no layout exceptions); safe pull and safe commit-and-push rules added to the root files. |
 | 9 Task breakdown | `docs/TASKS.md` | Baseline done | S01–S15 ticked (static), T01–T18 open. |
-| 10 Implementation | all tasks ticked | In progress | Starter exists; remediation tasks open. |
-| 11A QA find | `docs/QA_issues.md` | Partially done | 29 issues from **static** reading; app never run; QA-04 closed as not applicable (backend only). Needs a real `QA find`. |
+| 10 Implementation | all tasks ticked | In progress | Starter exists; Phase M (REST migration, M01–M08) done 2026-12-18; remediation tasks T01–T18 open. |
+| 11A QA find | `docs/QA_issues.md` | Partially done | 31 issues, mostly from **static** reading; app never run; QA-04 closed as not applicable (backend only); QA-30 (remote-code loader) fixed in code; QA-31 reproduced on a scratch copy. Needs a real `QA find`. |
 | 11B QA fix | all issues closed | Not started | |
 | 12 Deployment | live project | Not started | Vercel config exists but conflicts with WebSocket/cron (Q-6). |
 
@@ -34,6 +37,19 @@ Last updated: 2026-12-01. Source: the PDF's 12 steps and deliverables tracker. S
 - [ ] Project deployed and live
 
 `[~]` = baseline present, not confirmed by a human or by running the app.
+
+## Owner decisions on record
+- 2026-12-01: no `backend/` folder; code stays at the repo root; backend rules live in the root files' Backend sections.
+- 2026-12-18: backend REST standard authorized for every module, renames included (maintenance prompt). Applied in TASKS M03–M07.
+
+## Docs vs code drift (recorded 2026-12-18)
+- `auth.validation.ts` schemas are not `.strict()` and use `changePasswordValidationSchema` (RULEBOOK Backend notes it; strict would change the request contract).
+- `POST /users/support/message` failures answer `{ error }`, not the error envelope (System_Design §5, T16).
+- Notification lists return `{ total, page, limit, data }`, not `{ meta, data }`.
+- `DELETE /subscriptionoffers/:id` hard-deletes although offers have `isDeleted` (RULEBOOK Backend Data).
+- `npm run generate -- --sync` rewrites hand-written service/validation code (QA-31).
+- `.env` contains `AUTH_API_KEY`, which no code uses (QA-30 leftover; owner to delete).
+- Phase 0 note in TASKS says `tsc` was clean on 2026-12-01; the merged tree failed `tsc` because of the QA-30 loader until M01.
 
 ## Docs vs code drift (recorded 2026-12-01)
 - README documents Stripe/PayPal gateways, refresh tokens and port 5000; code has none of the first two. See QA-25.

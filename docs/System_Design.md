@@ -16,7 +16,7 @@ server.ts ─▶ startCrons() (shared/cron.ts)        shared/prisma.ts ─▶ in
 errors ─▶ middlewares/globalErrorHandler.ts  (ZodError, ApiError, Prisma errors)
 ```
 
-Layout (matches `README.md`): `src/app/{db,middlewares,modules,routes}`, `src/config`, `src/errors`, `src/helpars` (sic), `src/interfaces`, `src/shared`, `prisma/schema.prisma`. Each module folder holds `*.routes.ts`, `*.controller.ts`, `*.service(s).ts`, `*.validation.ts`, `*.utils.ts` and is registered in `src/app/routes/index.ts`.
+Layout (matches `README.md`): `src/app/{db,middlewares,modules,routes}`, `src/config`, `src/errors`, `src/helpars` (sic), `src/interfaces`, `src/shared`, `prisma/schema.prisma`. REST modules (since 2026-12-18, all lowercase, exactly five files `<name>.controller.ts`, `.routes.ts`, `.service.ts`, `.utils.ts`, `.validation.ts`): `auth/`, `user/`, `notification/`, `subscriptionoffer/`, `usersubscription/`, each registered once in `src/app/routes/index.ts`. Controllers read the request and call `<name>Service`; services own the workflows and Prisma; utils hold helpers (e.g. `auth.utils.ts`: OTP, JWT signing, Google OAuth client, social callback URL; `notification.utils.ts`: FCM message builder). `Websocket/websocket.server.ts` is WebSocket-only and keeps its own layout. Rule: RULEBOOK.md Backend.
 
 ## 3. Tech stack
 Node (dev machine v24), TypeScript 5 strict (`commonjs`, `rootDir src`, `outDir dist`), Express 4, Prisma 6 (`prisma-client-js`, MongoDB), zod, jsonwebtoken (HS256), bcrypt, multer (memory), Cloudinary + DigitalOcean Spaces (S3), nodemailer (Gmail SMTP), firebase-admin (FCM push), ws, node-cron, express-rate-limit, morgan, axios, google-auth-library.
@@ -74,7 +74,7 @@ Base `/api/v1`. Success envelope: `{ success, message, meta?, data? }` (`shared/
 | PUT /profile | Auth | multipart `image` + fields (strict; JSON may be in `data`) | 200 user | 404 |
 | DELETE /delete/:id | Auth (⚠ QA-07) | – | 200 | 500 on missing |
 | PUT /toggle-block/:id | Auth (⚠ QA-07) | blockDays | 200 `{action,...}` | – |
-| POST /support/message | – | email, name, phone, message | 200 | 400, 500 |
+| POST /support/message | – | email, name, phone, message (presence check in `userService.sendSupportMessage`) | 200 `{success,message}` | 400/500 legacy body `{error}` (not the error envelope; T16) |
 | POST /upload-photo | Auth (multer runs first) | multipart `image` | 200 URL | 400 NO_FILE_UPLOADED |
 | PUT /approve-users/:id | ADMIN | – | 200 | 404 |
 | PUT /reject-users/:id | ADMIN | – | 200 | 404 |
@@ -125,6 +125,8 @@ Server → client: `userStatus` (broadcast to all), `message{chat}`, `fetchChats
 ## 7. Environment variables (names only)
 Used by code: `DATABASE_URL` (Prisma), `NODE_ENV`, `PORT`, `BCRYPT_SALT_ROUNDS`, `JWT_SECRET`, `EXPIRES_IN`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRES_IN`, `RESET_PASS_TOKEN`, `RESET_PASS_TOKEN_EXPIRES_IN`, `RESET_PASS_LINK`, `EMAIL`, `APP_PASS`, `DO_SPACE_ENDPOINT`, `DO_SPACE_ACCESS_KEY`, `DO_SPACE_SECRET_KEY`, `DO_SPACE_BUCKET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `FRONTEND_BASE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `FACEBOOK_CALLBACK_URL`, `GOOGLE_MAP_API_KEY`, `TICKETMASTER_BASE_URL`, `TICKETMASTER_API_KEY`, `AI_API_KEY`.
 Drift vs `.env.example`: `.env.example` has `GOOGLE_MAPS_API_KEY` (code reads `GOOGLE_MAP_API_KEY`) and `ENVIRONMENT_VARIABLE` (unused); it lacks `TICKETMASTER_*`. `EMAIL`/`APP_PASS` are read by config but the mailer does not use them (it has hard-coded credentials, QA-13). PayPal base URL switches on `NODE_ENV === 'live'`.
+`FRONTEND_BASE_URL` is read through `config.frontend_base_url` (since 2026-12-18).
+**`AUTH_API_KEY` is present in `.env` but is not a project variable:** it fed the remote-code loader removed in M01 (QA-30). The owner should delete it from `.env`; do not add it to `.env.example`.
 Firebase credentials are **not** env-based: they are an object in `src/shared/serviceAccount.ts` (QA-13).
 Policy: `.env` is tracked in git on purpose (RULEBOOK.md); `.env.example` is kept too.
 

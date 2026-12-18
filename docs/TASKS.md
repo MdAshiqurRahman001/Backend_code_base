@@ -40,10 +40,10 @@
 
 - [ ] **T11** Fix change-password (QA-12) — backend — docs: PRD F3. Done when: correct old password + new password succeeds and login with the new one works; wrong old password gives 401.
 - [ ] **T12** Authorization header format (QA-02) — backend — docs: PRD Q-8. **BLOCKED** on Q-8. Done when: the chosen format works and is written in System_Design §6.
-- [ ] **T13** Social login redirects (QA-17) — backend — docs: PRD F4. Done when: the Facebook callback responds once; tokens are not exposed in a query string (mechanism per owner).
+- [ ] **T13** Social login redirects (QA-17) — backend — docs: PRD F4. Note: redirect URLs are built by `buildSocialCallbackUrl()` in `auth.utils.ts` since M03. Done when: the Facebook callback responds once; tokens are not exposed in a query string (mechanism per owner).
 - [ ] **T14** Profile update (QA-18, QA-19) — backend — docs: PRD F5. Done when: updating without an image keeps it; changing email checks uniqueness and requires re-verification.
 - [ ] **T15** Server lifecycle (QA-21) — backend — docs: System_Design §8. Done when: SIGTERM/SIGINT exit the process cleanly; crons and WebSocket start once.
-- [ ] **T16** Validate and limit support message and uploads (QA-23) — backend — docs: PRD F9. Done when: support message is schema-validated and escaped; uploads require auth before parsing and enforce size/type.
+- [ ] **T16** Validate and limit support message and uploads (QA-23) — backend — docs: PRD F9. Note: since M04 the handler is `userController.sendSupportMessage` + `userService.sendSupportMessage` and still answers failures with the legacy `{ error }` body; moving it to a `userValidation` schema changes that body (owner to confirm). Done when: support message is schema-validated and escaped; uploads require auth before parsing and enforce size/type.
 - [ ] **T17** Minor fixes (QA-24, QA-25, QA-26, QA-28, QA-29) — backend — docs: System_Design §7. Done when: not-found cases return 404; env names and README agree with the code; dependency list matches imports; role checks reflect owner's decision on QA-28.
 
 ## Phase 3 — Release
@@ -74,7 +74,14 @@ Tooling gap: `npm run generate -- --sync` overwrites `<name>.utils.ts` of every 
 - [x] **M05** Migrate `notification` — FCM message builder to utils, exports renamed. Done when: 5 exact paths; 7 routes unchanged; tsc clean.
 - [x] **M06** Verify `subscriptionoffer` and `usersubscription` — Done when: both confirmed conforming by the recursive count and a controller → service check.
 - [x] **M07** Protect custom utils during generator sync — `src/generate-module.js`. Done when: `--sync` keeps everything after the custom-utils marker in a module's utils file.
-- [ ] **M08** Final recheck and docs sync — Done when: every module has exactly the five allowlisted paths; every controller calls its service; no stale import or doc reference to old paths; `npx tsc --noEmit` passes; results recorded here.
+- [x] **M08** Final recheck and docs sync — Done when: every module has exactly the five allowlisted paths; every controller calls its service; no stale import or doc reference to old paths; `npx tsc --noEmit` passes; results recorded here.
+
+**Migration results (2026-12-18, static; the app was not started because importing `shared/prisma.ts` seeds the admin into the `.env` database):**
+- Allowlist: `git ls-files src/app/modules/<name>` equals the five exact lowercase paths for auth, user, notification, subscriptionoffer, usersubscription; 0 untracked files; `Websocket/` (1 file) is WebSocket-only.
+- Routes: method + path + middleware chain extracted from every routes file at `2623848` (before) and now: 14/10/7/5/6 = 42 routes, same order, identical apart from export renames; the only intended difference is `POST /users/support/message` → `userController.sendSupportMessage`. Mounts in `src/app/routes/index.ts` unchanged (each once).
+- Layers: no Prisma, mailer or `process.env` in controllers/routes; no inline route handlers; no service receives a raw `req`; every controller handler calls `<name>Service` except `authController.logoutUser`, which only clears the cookie (no server-side operation).
+- Contracts kept on purpose (owned by existing tasks): support message legacy `{ error }` failure body (T16); Google/Facebook callbacks redirect with the token in the query and Facebook still answers twice (T13); `auth.validation.ts` not `.strict()` (owner); notification list legacy shape.
+- Checks: `npx tsc --noEmit` exit 0; malware guard `scan HEAD` passed (committed guard blob matches the pinned SHA-256); `grep eval(|atob(|AUTH_API_KEY` in `src`, `prisma`, `package.json`: none; generator `--sync` on a scratch copy keeps custom utils (other sync hazards: QA-31). No automated tests exist.
 
 ## QA
 

@@ -6,6 +6,7 @@ import httpStatus from "http-status";
 import { UserRole } from "@prisma/client";
 import ApiError from "../../../errors/ApiErrors";
 import { buildSocialCallbackUrl } from "./auth.utils";
+import config from "../../../config";
 
 // login User
 const loginUser = catchAsync(async (req: Request, res: Response) => {
@@ -24,7 +25,7 @@ const logoutUser = catchAsync(async (req: Request, res: Response) => {
   // Clear the token cookie
   res.clearCookie("token", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: config.env === "production",
     sameSite: "lax",
   });
   sendResponse(res, {

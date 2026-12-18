@@ -238,8 +238,8 @@ The generator automatically:
 │   ├── app/
 │   │   ├── middlewares/       # Auth guard, rate-limiter, global error handler, validation
 │   │   ├── modules/           # Feature-based modular architecture
-│   │   │   ├── Auth/          # Authentication & social login
-│   │   │   ├── User/          # User management & profile
+│   │   │   ├── auth/          # Authentication & social login
+│   │   │   ├── user/          # User management & profile
 │   │   │   ├── notification/  # Notification handling
 │   │   │   ├── subscriptionoffer/ # Admin subscription plans
 │   │   │   ├── usersubscription/  # User subscriptions & billing

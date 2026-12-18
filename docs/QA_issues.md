@@ -1,6 +1,7 @@
 # QA Issues
 
 > **All entries are UNCONFIRMED.** Found on 2026-12-01 by **static code reading plus `tsc --noEmit` (clean)**. The app was never run and no test exists, so nothing here has been reproduced. Statuses are `Open` until `QA find` is run against a running app; severities are the author's proposal for the owner to adjust. Evidence uses `file:line` (line numbers as of 2026-12-01). No secret values are recorded here.
+> **Paths moved on 2026-12-18 (TASKS M03–M05):** `modules/Auth/` → `modules/auth/`, `modules/User/` → `modules/user/`, `user.route.ts` → `user.routes.ts`, `user.services.ts` → `user.service.ts`; the inline support handler now lives in `user.controller.ts` + `user.service.ts`; OTP generation and JWT signing are in `auth.utils.ts`. Line numbers below refer to the old files.
 > Format: ID, Severity, Status, Flow, Steps, Expected, Actual. Closed issues get `Fix` and `Re-test`.
 
 ## Priority checks from the maintenance brief
