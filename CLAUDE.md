@@ -7,7 +7,7 @@ Where things live:
 - `docs/PRD.md`, `docs/User_journey.md`, `docs/System_Design.md`, `docs/Screen_by_screen.md`: what and how (generated from code on 2026-12-01, static read, app never run)
 - `docs/TASKS.md`: progress. `docs/QA_issues.md`: issue log. `docs/WORKFLOW_STATUS.md`: progress against `New_Project_Workflow.pdf`
 - `RULEBOOK.md` (global must / must-not, includes the former AGENTS.md rules: structure, `.env`, security) and `GUIDELINE.md` (global how-to)
-- Backend rules: the **Backend** section of `RULEBOOK.md` and of `GUIDELINE.md` (no separate folder)
+- Backend rules: the **Backend** section of `RULEBOOK.md` and of `GUIDELINE.md` (no separate folder). **Read both before the first backend source edit of a session**, then inspect the five files of the module you touch (or `subscriptionoffer/` for a new one) and trace its router in `src/app/routes/index.ts`.
 - `AGENTS.md`: one line pointing here
 - `README.md`: developer guide (partly out of date, see WORKFLOW_STATUS drift list)
 
@@ -19,7 +19,7 @@ Where things live:
 - Type-check: `npx tsc --noEmit`
 - Test: none exists (`npm test` is a placeholder)
 - Lint: none configured
-- New module from the Prisma schema: `npm run generate -- --sync` or `npm run generate "ModelName"`
+- New module from the Prisma schema: `npm run generate "<name>"` with the lowercase model name (e.g. `"room"`); `npm run generate -- --sync` regenerates validation/utils of existing modules (custom utils go below the marker line, see GUIDELINE.md "Generator sync")
 
 ## Working loop
 Progress lives in docs/TASKS.md. Always read it first.
@@ -60,7 +60,9 @@ Stop and ask me when:
 ## Repo-specific notes for the loop
 - Commits include `.env` files per RULEBOOK.md (never excluded). Never print secret values in chat, docs or commits.
 - Tasks marked BLOCKED in TASKS.md need the owner's answer to the linked PRD open question: stop and ask.
-- MANDATORY: never write backend code outside the module structure (`<name>.controller.ts`, `.routes.ts`, `.service.ts`, `.utils.ts`, `.validation.ts` in `src/app/modules/<name>/`) and the exact code style of `subscriptionoffer/`. Rule in `RULEBOOK.md` (Backend), template in `GUIDELINE.md` ("Module file template").
+- MANDATORY: never write backend code outside the module structure: every REST module, new or existing, has exactly five files `<name>.controller.ts`, `.routes.ts`, `.service.ts`, `.utils.ts`, `.validation.ts` in a lowercase `src/app/modules/<name>/`, no exceptions; endpoint operations live in the service, supporting helpers in utils; exact code style of `subscriptionoffer/`. Rule in `RULEBOOK.md` (Backend), template in `GUIDELINE.md` ("Module file template").
+- Safe pull: never a plain `git pull`. Preflight, fetch only, check the hosting side, scan local tree and remote tip with the local hash-pinned `.github/scripts/github-malware-guard.mjs` plus the known signs (incl. fetch-then-`eval` in `src/`, QA-30), drop malware, never auto-take `.env` changes (names only, ask), merge only when clean, report. Rule: `RULEBOOK.md` "Safe pull rule"; commands: `GUIDELINE.md` "Safe pull and push".
+- Safe commit-and-push: "Commit and push" authorizes the push. Preflight, fetch, hosting check, scan both sides, clean the remote first (`security: remove malware from origin/<branch>`), clean the code, commit per the Git rules, normal push only (never force unless told "force push"), verify the remote tip. Rule: `RULEBOOK.md` "Safe commit-and-push rule".
 - Phase 0 (S01–S15) is already in the code; start at T01.
 
 ## DEPLOYMENT
