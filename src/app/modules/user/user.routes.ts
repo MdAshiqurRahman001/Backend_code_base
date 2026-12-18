@@ -3,9 +3,6 @@ import { userController } from "./user.controller";
 import auth from "../../middlewares/auth";
 import { UserRole } from "@prisma/client";
 import { fileUploader } from "../../../helpars/fileUploader";
-import { generateSupportMessageEmail } from "../../../shared/emailHTML";
-import emailSender from "../../../shared/emailSender";
-import config from "../../../config";
 import { userValidation } from "./user.validation";
 import validateRequest from "../../middlewares/validateRequest";
 
@@ -30,28 +27,7 @@ router.delete("/delete/:id", auth(), userController.deleteUser);
 router.put("/toggle-block/:id", auth(), userController.toggleBlock);
 
 // Support - USer message to admin
-router.post("/support/message", async (req, res) => {
-    try {
-        const { email, name, phone, message } = req.body;
-
-        if (!email || !name || !phone || !message) {
-            return res.status(400).json({ error: "All fields are required" });
-        }
-
-        const html = generateSupportMessageEmail({
-            email,
-            name,
-            phone,
-            message,
-        });
-
-        await emailSender(`${config.emailSender.email}`, html, "Support Message From User");
-
-        res.json({ success: true, message: "Message sent to admin" });
-    } catch (error) {
-        res.status(500).json({ error: "Failed to send message" });
-    }
-});
+router.post("/support/message", userController.sendSupportMessage);
 
 // Upload photo
 router.post("/upload-photo", fileUploader.uploadSingle, auth(), userController.uploadPhoto);

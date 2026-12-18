@@ -1,5 +1,5 @@
 import express from "express";
-import { userRoutes } from "../modules/User/user.route";
+import { userRoutes } from "../modules/user/user.routes";
 import { authRoutes } from "../modules/auth/auth.routes";
 import { NotificationRoutes } from "../modules/notification/notification.routes";
 import { subscriptionofferRoutes } from "../modules/subscriptionoffer/subscriptionoffer.routes";

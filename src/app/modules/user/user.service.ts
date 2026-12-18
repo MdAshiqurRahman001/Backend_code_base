@@ -3,18 +3,15 @@ import ApiError from "../../../errors/ApiErrors";
 import * as bcrypt from "bcrypt";
 import { IPaginationOptions } from "../../../interfaces/paginations";
 import { paginationHelper } from "../../../helpars/paginationHelper";
-import { Prisma, User, UserRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import config from "../../../config";
 import httpStatus from "http-status";
-import { Request } from "express";
 import { fileUploader } from "../../../helpars/fileUploader";
-import { Secret } from "jsonwebtoken";
-import { jwtHelpers } from "../../../helpars/jwtHelpers";
 import { generateUsername } from "../../../helpars/generateUsername";
-import crypto from 'crypto';
-import { accountRejectedEmail, generateOtpEmail } from "../../../shared/emailHTML";
+import { accountRejectedEmail, generateOtpEmail, generateSupportMessageEmail } from "../../../shared/emailHTML";
 import emailSender from "../../../shared/emailSender";
-import { BOOLEAN_FIELDS, IUserFilterRequest, NUMBER_FIELDS, toBoolean, toNumber, userSearchAbleFields } from "./user.utils";
+import { BOOLEAN_FIELDS, ISupportMessagePayload, IUserFilterRequest, NUMBER_FIELDS, toBoolean, toNumber, userSearchAbleFields } from "./user.utils";
+import { generateOtp, getOtpExpiry } from "../auth/auth.utils";
 
 // Create a new user in the database.
 const createUserIntoDb = async (data: any) => {
@@ -34,8 +31,8 @@ const createUserIntoDb = async (data: any) => {
     }
   }
 
-  const otp = Number(crypto.randomInt(1000, 9999));
-  const expirationOtp = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
+  const otp = generateOtp();
+  const expirationOtp = getOtpExpiry(10); // 10 mins
 
   const hashedPassword: string = await bcrypt.hash(
     data.password,
@@ -184,14 +181,12 @@ const getUserById = async (id: string) => {
 };
 
 // update profile by user own profile uisng token
-const updateProfile = async (req: any) => {
-  const file = req.file;
-  const data = req.body;
+const updateProfile = async (userId: string, data: any, file?: Express.Multer.File) => {
   let image = "";
 
   const existingUser = await prisma.user.findFirst({
     where: {
-      id: req.user.id,
+      id: userId,
     },
   });
 
@@ -300,9 +295,7 @@ const toggleBlock = async (
 };
 
 // Upload photo
-const uploadPhoto = async (req: any) => {
-  const file = req.file;
-
+const uploadPhoto = async (file?: Express.Multer.File) => {
   let imageUrl;
 
   if (!file) {
@@ -374,6 +367,30 @@ const rejectUsers = async (id: string) => {
   return result;
 }
 
+// send Support Message to the admin mailbox
+const sendSupportMessage = async (payload: ISupportMessagePayload) => {
+  const { email, name, phone, message } = payload || {};
+
+  if (!email || !name || !phone || !message) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "All fields are required", "SUPPORT_FIELDS_REQUIRED");
+  }
+
+  try {
+    const html = generateSupportMessageEmail({
+      email,
+      name,
+      phone,
+      message,
+    });
+
+    await emailSender(`${config.emailSender.email}`, html, "Support Message From User");
+  } catch (error) {
+    throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Failed to send message", "SUPPORT_MESSAGE_FAILED");
+  }
+
+  return { message: "Message sent to admin" };
+};
+
 export const userService = {
   createUserIntoDb,
   getUserList,
@@ -383,5 +400,6 @@ export const userService = {
   toggleBlock,
   uploadPhoto,
   approveUsers,
-  rejectUsers
+  rejectUsers,
+  sendSupportMessage
 };

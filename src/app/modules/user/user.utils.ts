@@ -79,3 +79,12 @@ export const userFilterableFields = [
     "isApproved",
     "isProfileComplete",
 ];
+
+// ===== Custom module utils (kept by npm run generate -- --sync) =====
+
+export type ISupportMessagePayload = {
+    email?: string;
+    name?: string;
+    phone?: string;
+    message?: string;
+}

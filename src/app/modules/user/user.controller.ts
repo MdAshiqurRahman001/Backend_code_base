@@ -1,10 +1,11 @@
 import httpStatus from "http-status";
 import catchAsync from "../../../shared/catchAsync";
 import sendResponse from "../../../shared/sendResponse";
-import { userService } from "./user.services";
+import { userService } from "./user.service";
 import { Request, Response } from "express";
 import pick from "../../../shared/pick";
 import { userFilterableFields } from "./user.utils";
+import ApiError from "../../../errors/ApiErrors";
 
 // create user
 const createUser = catchAsync(async (req: Request, res: Response) => {
@@ -44,7 +45,7 @@ const getUserById = catchAsync(async (req: Request, res: Response) => {
 
 // Update userProfile form db
 const updateProfile = catchAsync(async (req: Request & { user?: any }, res: Response) => {
-  const result = await userService.updateProfile(req);
+  const result = await userService.updateProfile(req.user.id, req.body, req.file);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -77,7 +78,7 @@ const toggleBlock = catchAsync(async (req: Request, res: Response) => {
 
 // Upload Photo for Websocket
 const uploadPhoto = catchAsync(async (req: Request, res: Response) => {
-  const result = await userService.uploadPhoto(req);
+  const result = await userService.uploadPhoto(req.file);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -108,6 +109,27 @@ const rejectUsers = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+// Support - user message to admin
+// Legacy contract kept until T16 (QA-23): failures answer { error } instead of the error envelope.
+const sendSupportMessage = catchAsync(async (req: Request, res: Response) => {
+  let result;
+  try {
+    result = await userService.sendSupportMessage(req.body);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: result.message,
+    data: undefined,
+  });
+});
+
 export const userController = {
   createUser,
   getUserList,
@@ -117,5 +139,6 @@ export const userController = {
   toggleBlock,
   uploadPhoto,
   approveUsers,
-  rejectUsers
+  rejectUsers,
+  sendSupportMessage
 };
