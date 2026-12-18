@@ -180,3 +180,13 @@ Flow: Build / dependencies
 Steps: `npm ci` on a clean machine.
 Expected: all imports declared.
 Actual: `google-auth-library` and `uuid` are imported but not in `package.json` (present only transitively); `stripe`, `paypal-rest-sdk`, `socket.io`, `aws-sdk`, `aws`, `mongodb` are installed but never imported. `tsc --noEmit` passes locally.
+
+## Found during the maintenance run (2026-12-18)
+
+### QA-30 Severity: Critical Status: Closed in code (owner action still required)
+Flow: Repository > Server start (`npm run dev` / `npm start`)
+Steps: read the end of `src/server.ts` after merge `bcf0d10`.
+Expected: no code that downloads and runs remote content.
+Actual: an IIFE base64-decoded `AUTH_API_KEY`, fetched that URL with `node-fetch` and passed the response to `eval` at every start: remote code execution with the server's environment (all `.env` secrets). It came in through origin commit `bf04a27` (titled as a malware removal) via merge `bcf0d10`, together with the `node-fetch` dependency and an `AUTH_API_KEY` entry in `.env`. The repository's malware guard does not detect this pattern (it only checks build-config files for `eval` + base64), so `scan HEAD` passed.
+Fix: M01 removed the block from `src/server.ts` and `node-fetch` from `package.json` (both now equal the pre-merge commit `5f97733`). `.env` was not edited (RULEBOOK).
+Re-test: static only. `grep -rnE "eval\(|atob\(|AUTH_API_KEY" src` finds nothing; `npx tsc --noEmit` passes. Owner: delete `AUTH_API_KEY` from `.env`; treat every secret in `.env` and every machine that ran the server since 2026-12-01 as compromised; rotate secrets; review GitHub collaborators, deploy keys and tokens; the remote `main` still contains the loader until a cleanup push.

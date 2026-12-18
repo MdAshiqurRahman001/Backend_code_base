@@ -50,6 +50,32 @@
 
 - [ ] **T18** Deployment (workflow Step 12) — backend — docs: System_Design §8, PRD Q-6. **BLOCKED** on Q-6. Done when: target chosen, env set, app live, and a DEPLOYMENT section is added to CLAUDE.md.
 
+## Phase M — Backend standard and full REST module migration (maintenance run, 2026-12-18)
+
+> Owner-authorized by the maintenance prompt of 2026-12-18 (install the backend standard and migrate every REST module, renames included). Preserve every method, URL, middleware order and request/response contract; behaviour bugs stay with their QA/T tasks.
+
+**Inventory before the migration** (recursive `.ts` count per module; `app.get("/")` in `src/app.ts` is the root health check, infrastructure, not a module):
+
+| Module dir | `.ts` files | Gaps against the five-file rule | Mount + routes |
+|---|---|---|---|
+| `src/app/modules/Auth/` | 4 | dir not lowercase; no `auth.utils.ts`; OTP generation, OTP expiry, JWT signing and the Google OAuth client are inline in the service; social-callback redirect URLs are built in the controller from `process.env`; exports `AuthController`/`AuthServices`/`AuthRoutes` not `auth*` | `/auth`: POST /login, POST /logout, GET /profile, PUT /change-password, POST /forgot-password, POST /resend-otp, POST /verify-otp, POST /reset-password, GET /google, GET /google/callback, POST /google-login, GET /facebook, GET /facebook/callback, POST /facebook-login (14) |
+| `src/app/modules/User/` | 5 | dir not lowercase; `user.route.ts` → `user.routes.ts`; `user.services.ts` → `user.service.ts`; inline `POST /support/message` handler in routes (needs controller + `userService.sendSupportMessage`); `updateProfile`/`uploadPhoto` services read the raw `req`; OTP generated inline | `/users`: POST /, GET /, GET /:id, PUT /profile, DELETE /delete/:id, PUT /toggle-block/:id, POST /support/message, POST /upload-photo, PUT /approve-users/:id, PUT /reject-users/:id (10) |
+| `src/app/modules/notification/` | 5 | paths conform; FCM message object built inline twice in the service; exports `NotificationController`/`NotificationRoutes` not `notification*` | `/notifications`: POST /send-noti, GET /all-noti, GET /get-noti, GET /unread-noti, PATCH /read-noti, POST /send-group-noti, DELETE /delete-noti/:id (7) |
+| `src/app/modules/subscriptionoffer/` | 5 | conforms (reference module) | `/subscriptionoffers`: POST /, GET /, GET /get/by/userId, PUT /:id, DELETE /:id (5) |
+| `src/app/modules/usersubscription/` | 5 | conforms | `/usersubscriptions`: POST /, POST /:id, GET /, GET /get/by/userId, PUT /:id, PUT /cancel/:id (6) |
+| `src/app/modules/Websocket/` | 1 | WebSocket-only module: own layout, out of scope | WS events (System_Design §5) |
+
+Tooling gap: `npm run generate -- --sync` overwrites `<name>.utils.ts` of every module that maps to a Prisma model (user, notification, subscriptionoffer, usersubscription), so custom helpers there would be lost.
+
+- [x] **M01** Remove the reintroduced remote-code loader (security) — backend — docs: RULEBOOK Security. Done when: the `atob(process.env.AUTH_API_KEY)` + `eval` block is gone from `src/server.ts`, the `node-fetch` dependency it pulled in is gone from `package.json`, `npx tsc --noEmit` passes, and the owner is told to remove `AUTH_API_KEY` from `.env` and rotate secrets.
+- [ ] **M02** Install the backend standard and the safe pull / commit-and-push rules — root `RULEBOOK.md`, `GUIDELINE.md`, `CLAUDE.md`. Done when: the Backend section carries the mandatory five-file rule with no layout exceptions; the safe pull and safe commit-and-push rules are in the RULEBOOK, summarized in CLAUDE.md, with commands in GUIDELINE.md; CLAUDE.md tells agents to read the backend rules before backend edits.
+- [ ] **M03** Migrate `auth` — `Auth/` → `auth/`, add `auth.utils.ts`, move OTP/token/OAuth-client/redirect helpers there, rename exports. Done when: 5 exact paths; 14 routes unchanged in order and middleware; tsc clean.
+- [ ] **M04** Migrate `user` — `User/` → `user/`, `user.route.ts` → `user.routes.ts`, `user.services.ts` → `user.service.ts`, support handler → controller + service, services take plain arguments. Done when: 5 exact paths; 10 routes unchanged (support message keeps its legacy body, see T16); tsc clean.
+- [ ] **M05** Migrate `notification` — FCM message builder to utils, exports renamed. Done when: 5 exact paths; 7 routes unchanged; tsc clean.
+- [ ] **M06** Verify `subscriptionoffer` and `usersubscription` — Done when: both confirmed conforming by the recursive count and a controller → service check.
+- [ ] **M07** Protect custom utils during generator sync — `src/generate-module.js`. Done when: `--sync` keeps everything after the custom-utils marker in a module's utils file.
+- [ ] **M08** Final recheck and docs sync — Done when: every module has exactly the five allowlisted paths; every controller calls its service; no stale import or doc reference to old paths; `npx tsc --noEmit` passes; results recorded here.
+
 ## QA
 
 - [ ] **QA-FIND** Run `QA find` against a running app: walk every journey in User_journey.md and screen in Screen_by_screen.md; confirm or reject each QA-xx; log new issues. Fixes nothing. Needs the app to run with a test database (needs owner: provide a non-production `DATABASE_URL`).
