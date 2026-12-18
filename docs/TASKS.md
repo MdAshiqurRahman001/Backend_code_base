@@ -73,7 +73,7 @@ Tooling gap: `npm run generate -- --sync` overwrites `<name>.utils.ts` of every 
 - [x] **M04** Migrate `user` — `User/` → `user/`, `user.route.ts` → `user.routes.ts`, `user.services.ts` → `user.service.ts`, support handler → controller + service, services take plain arguments. Done when: 5 exact paths; 10 routes unchanged (support message keeps its legacy body, see T16); tsc clean.
 - [x] **M05** Migrate `notification` — FCM message builder to utils, exports renamed. Done when: 5 exact paths; 7 routes unchanged; tsc clean.
 - [x] **M06** Verify `subscriptionoffer` and `usersubscription` — Done when: both confirmed conforming by the recursive count and a controller → service check.
-- [ ] **M07** Protect custom utils during generator sync — `src/generate-module.js`. Done when: `--sync` keeps everything after the custom-utils marker in a module's utils file.
+- [x] **M07** Protect custom utils during generator sync — `src/generate-module.js`. Done when: `--sync` keeps everything after the custom-utils marker in a module's utils file.
 - [ ] **M08** Final recheck and docs sync — Done when: every module has exactly the five allowlisted paths; every controller calls its service; no stale import or doc reference to old paths; `npx tsc --noEmit` passes; results recorded here.
 
 ## QA

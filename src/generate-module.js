@@ -34,6 +34,22 @@ const writeFile = (p, content) => fs.writeFileSync(p, content, "utf8");
 
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * Custom utils protection (sync).
+ * Everything from this marker line to the end of a module's utils file is
+ * hand-written and is carried over when --sync regenerates the file.
+ */
+const CUSTOM_UTILS_MARKER =
+  "// ===== Custom module utils (kept by npm run generate -- --sync) =====";
+
+const keepCustomUtils = (generatedContent, utilsFilePath) => {
+  if (!fileExists(utilsFilePath)) return generatedContent;
+  const existing = readFile(utilsFilePath).replace(/\r\n/g, "\n");
+  const markerIndex = existing.indexOf(CUSTOM_UTILS_MARKER);
+  if (markerIndex === -1) return generatedContent;
+  return `${generatedContent.trimEnd()}\n\n${existing.slice(markerIndex)}`;
+};
+
 /** Convert fieldName -> "Field name" (for messages) */
 const toLabel = (name) =>
   name
@@ -939,9 +955,9 @@ const syncValidationsForExistingModules = async ({ overwrite = false } = {}) => 
       const shouldWriteUtils = overwrite || !fileExists(utilsFilePath);
 
       if (shouldWriteUtils) {
-        const utilsContent = await generateUtilsFileContent(
-          prismaModelName,
-          moduleName
+        const utilsContent = keepCustomUtils(
+          await generateUtilsFileContent(prismaModelName, moduleName),
+          utilsFilePath
         );
 
         writeFile(utilsFilePath, utilsContent);

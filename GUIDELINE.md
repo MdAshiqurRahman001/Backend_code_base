@@ -76,7 +76,7 @@ Rewrites, for every module folder whose capitalised name is a Prisma model (`use
 ```ts
 // ===== Custom module utils (kept by npm run generate -- --sync) =====
 ```
-Run `git diff` after a sync and revert anything it should not have touched (e.g. it re-adds `password` to `userFilterableFields`, QA-03).
+Run `git diff` after a sync and revert anything it should not have touched. Known damage today (QA-31, reproduced 2026-12-18): it replaces `getAllNotifications` in `notification.service.ts` (breaks the build and the legacy list shape), rewrites the `usersubscription` getList, re-adds `password`, `fcmToken` and payment ids to the user filter lists (QA-03) and reformats validation files. Until QA-31 is fixed, prefer creating new modules with `npm run generate "<name>"` and do not run `--sync` on existing ones.
 
 ### Module file template (mandatory style)
 Source of truth: `src/app/modules/subscriptionoffer/`. Replace `Xyz`/`xyz` with the module name (lower-case folder and file names, PascalCase in Prisma and types). Rule: [RULEBOOK.md](RULEBOOK.md) "Mandatory REST module structure" and "Mandatory implementation style".
