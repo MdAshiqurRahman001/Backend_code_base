@@ -1,13 +1,15 @@
 import { Request, Response } from "express";
 import catchAsync from "../../../shared/catchAsync";
-import { AuthServices } from "./auth.service";
+import { authService } from "./auth.service";
 import sendResponse from "../../../shared/sendResponse";
 import httpStatus from "http-status";
 import { UserRole } from "@prisma/client";
 import ApiError from "../../../errors/ApiErrors";
+import { buildSocialCallbackUrl } from "./auth.utils";
 
+// login User
 const loginUser = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.loginUser(req.body);
+  const result = await authService.loginUser(req.body);
   res.cookie("token", result.token, { httpOnly: true });
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -17,6 +19,7 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+// logout User
 const logoutUser = catchAsync(async (req: Request, res: Response) => {
   // Clear the token cookie
   res.clearCookie("token", {
@@ -34,7 +37,7 @@ const logoutUser = catchAsync(async (req: Request, res: Response) => {
 
 //Get user profile
 const getMyProfile = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.getMyProfile(req.user.id);
+  const result = await authService.getMyProfile(req.user.id);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
@@ -45,7 +48,7 @@ const getMyProfile = catchAsync(async (req: Request, res: Response) => {
 
 // Change password
 const changePassword = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.changePassword(req.user.id, req.body.currentPassword, req.body.newPassword);
+  const result = await authService.changePassword(req.user.id, req.body.currentPassword, req.body.newPassword);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
@@ -56,7 +59,7 @@ const changePassword = catchAsync(async (req: Request, res: Response) => {
 
 // Forgot password
 const forgotPassword = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.forgotPassword(req.body);
+  const result = await authService.forgotPassword(req.body);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -67,7 +70,7 @@ const forgotPassword = catchAsync(async (req: Request, res: Response) => {
 
 //Resend OTP
 const resendOtp = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.resendOtp(req.body.email);
+  const result = await authService.resendOtp(req.body.email);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -78,7 +81,7 @@ const resendOtp = catchAsync(async (req: Request, res: Response) => {
 
 //Verify Forgot Password Otp
 const verifyOtp = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.verifyOtp(req.body);
+  const result = await authService.verifyOtp(req.body);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -89,7 +92,7 @@ const verifyOtp = catchAsync(async (req: Request, res: Response) => {
 
 //ResetPassword 
 const resetPassword = catchAsync(async (req: Request, res: Response) => {
-  await AuthServices.resetPassword(req.body);
+  await authService.resetPassword(req.body);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -107,7 +110,7 @@ const resetPassword = catchAsync(async (req: Request, res: Response) => {
 // Redirect to Google OAuth
 const getGoogleAuthUrl = catchAsync(async (req: Request, res: Response) => {
   const role = req.query.role as UserRole;
-  const url = AuthServices.getGoogleAuthUrl(role);
+  const url = authService.getGoogleAuthUrl(role);
   console.log({ url });
   res.redirect(url);
 });
@@ -127,7 +130,7 @@ const googleCallback = catchAsync(async (req: Request, res: Response) => {
     throw new ApiError(httpStatus.BAD_REQUEST, "OAuth state not provided", "OAUTH_STATE_MISSING");
   }
 
-  const result = await AuthServices.googleCallback(code, state);
+  const result = await authService.googleCallback(code, state);
 
   // sendResponse(res, {
   //   statusCode: httpStatus.OK,
@@ -136,13 +139,13 @@ const googleCallback = catchAsync(async (req: Request, res: Response) => {
   //   data: result
   // })
 
-  const frontendUrl = `${process.env.FRONTEND_BASE_URL}/auth/google/callback?token=${result.token}`;
+  const frontendUrl = buildSocialCallbackUrl("google", result.token);
   res.redirect(frontendUrl);
 });
 
 // Token-based Google login (for mobile)
 const googleLogin = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.googleLogin(req.body.token);
+  const result = await authService.googleLogin(req.body.token);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -153,7 +156,7 @@ const googleLogin = catchAsync(async (req: Request, res: Response) => {
 
 // Redirect to Facebook OAuth
 const getFacebookAuthUrl = catchAsync(async (req: Request, res: Response) => {
-  const url = AuthServices.getFacebookAuthUrl();
+  const url = authService.getFacebookAuthUrl();
   res.redirect(url);
 });
 
@@ -163,20 +166,20 @@ const facebookCallback = catchAsync(async (req: Request, res: Response) => {
   if (!code || typeof code !== 'string') {
     throw new Error('Authorization code not provided');
   }
-  const result = await AuthServices.facebookCallback(code);
+  const result = await authService.facebookCallback(code);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
     message: "User logged in successfully",
     data: result
   })
-  const frontendUrl = `${process.env.FRONTEND_BASE_URL}/auth/facebook/callback?token=${result.token}`;
+  const frontendUrl = buildSocialCallbackUrl("facebook", result.token);
   res.redirect(frontendUrl);
 });
 
 // Token-based Facebook login (for mobile)
 const facebookLogin = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthServices.facebookLogin(req.body.token);
+  const result = await authService.facebookLogin(req.body.token);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -185,7 +188,7 @@ const facebookLogin = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-export const AuthController = {
+export const authController = {
   loginUser,
   logoutUser,
   getMyProfile,

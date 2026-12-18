@@ -1,6 +1,4 @@
-import { Secret } from "jsonwebtoken";
 import config from "../../../config";
-import { jwtHelpers } from "../../../helpars/jwtHelpers";
 import prisma from "../../../shared/prisma";
 import * as bcrypt from "bcrypt";
 import ApiError from "../../../errors/ApiErrors";
@@ -10,6 +8,8 @@ import httpStatus from "http-status";
 import crypto from 'crypto';
 import axios from "axios";
 import { generateOtpEmail, forgetPasswordEmail, resendOtpEmail } from "../../../shared/emailHTML";
+import { ALLOWED_GOOGLE_ROLES, signState, verifyState } from "../../../helpars/googleLoginUtils";
+import { generateAuthToken, generateOtp, getOtpExpiry, googleClient } from "./auth.utils";
 
 // user login
 const loginUser = async (payload: { email: string; password: string }) => {
@@ -37,8 +37,8 @@ const loginUser = async (payload: { email: string; password: string }) => {
   }
 
   if (!userData.emailVerified) {
-    const otp = Number(crypto.randomInt(1000, 9999));
-    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
+    const otp = generateOtp();
+    const otpExpiry = getOtpExpiry(5);
 
     await prisma.user.update({
       where: { id: userData.id },
@@ -74,15 +74,11 @@ const loginUser = async (payload: { email: string; password: string }) => {
     },
   });
 
-  const accessToken = jwtHelpers.generateToken(
-    {
-      id: userData.id,
-      email: userData.email,
-      role: userData.role,
-    },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
-  );
+  const accessToken = generateAuthToken({
+    id: userData.id,
+    email: userData.email,
+    role: userData.role,
+  });
 
   return { userId: userData.id, email: userData.email, emailVerified: userData.emailVerified, role: userData.role, token: accessToken };
 };
@@ -159,9 +155,9 @@ const forgotPassword = async (payload: { email: string }) => {
     },
   });
 
-  const otp = Number(crypto.randomInt(1000, 9999));
+  const otp = generateOtp();
 
-  const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+  const otpExpires = getOtpExpiry(10);
 
   const html = forgetPasswordEmail(otp);
 
@@ -188,9 +184,9 @@ const resendOtp = async (email: string) => {
     throw new ApiError(httpStatus.NOT_FOUND, 'This user is not found!', 'USER_NOT_FOUND');
   }
 
-  const otp = Number(crypto.randomInt(1000, 9999));
+  const otp = generateOtp();
 
-  const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+  const otpExpires = getOtpExpiry(5);
 
   const html = resendOtpEmail(otp);
 
@@ -238,15 +234,11 @@ const verifyOtp = async (payload: {
     },
   });
 
-  const accessToken = jwtHelpers.generateToken(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
-  );
+  const accessToken = generateAuthToken({
+    id: user.id,
+    email: user.email,
+    role: user.role,
+  });
 
   return { message: 'OTP verification successful', Token: accessToken };
 };
@@ -279,15 +271,6 @@ const resetPassword = async (payload: { password: string; email: string }) => {
 /* ===========================================================================================
  ************************************* SOCIAL LOGIN ******************************************
  * =========================================================================================== */
-import { OAuth2Client } from "google-auth-library";
-import { ALLOWED_GOOGLE_ROLES, signState, verifyState } from "../../../helpars/googleLoginUtils";
-
-const googleClient = new OAuth2Client(
-  config.google_client_id,
-  config.google_client_secret,
-  config.google_callback_url
-);
-
 // Generate Google OAuth URL
 const getGoogleAuthUrl = (role: UserRole) => {
   if (!ALLOWED_GOOGLE_ROLES.includes(role)) {
@@ -337,7 +320,7 @@ const googleCallback = async (code: string, state: string) => {
 
   const ticket = await googleClient.verifyIdToken({
     idToken: tokens.id_token,
-    audience: process.env.GOOGLE_CLIENT_ID,
+    audience: config.google_client_id,
   });
 
   const payload = ticket.getPayload();
@@ -418,15 +401,11 @@ const googleCallback = async (code: string, state: string) => {
     data: { lastLoginAt: new Date() },
   });
 
-  const token = jwtHelpers.generateToken(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
-  );
+  const token = generateAuthToken({
+    id: user.id,
+    email: user.email,
+    role: user.role,
+  });
 
   return { user, token };
 };
@@ -482,15 +461,11 @@ const googleLogin = async (token: string) => {
     });
   }
 
-  const jwtToken = jwtHelpers.generateToken(
-    {
-      id: socialAccount.user.id,
-      email: socialAccount.user.email as string,
-      role: socialAccount.user.role,
-    },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
-  );
+  const jwtToken = generateAuthToken({
+    id: socialAccount.user.id,
+    email: socialAccount.user.email as string,
+    role: socialAccount.user.role,
+  });
 
   return {
     user: socialAccount.user,
@@ -595,15 +570,11 @@ const facebookCallback = async (code: string) => {
     user = socialAccount.user;
   }
 
-  const jwtToken = jwtHelpers.generateToken(
-    {
-      id: socialAccount.user.id,
-      email: socialAccount.user.email as string,
-      role: socialAccount.user.role,
-    },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
-  );
+  const jwtToken = generateAuthToken({
+    id: socialAccount.user.id,
+    email: socialAccount.user.email as string,
+    role: socialAccount.user.role,
+  });
 
   return {
     token: jwtToken,
@@ -687,15 +658,11 @@ const facebookLogin = async (token: string) => {
     user = socialAccount.user;
   }
 
-  const jwtToken = jwtHelpers.generateToken(
-    {
-      id: socialAccount.user.id,
-      email: socialAccount.user.email as string,
-      role: socialAccount.user.role,
-    },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string
-  );
+  const jwtToken = generateAuthToken({
+    id: socialAccount.user.id,
+    email: socialAccount.user.email as string,
+    role: socialAccount.user.role,
+  });
 
   return {
     token: jwtToken,
@@ -703,7 +670,7 @@ const facebookLogin = async (token: string) => {
   };
 };
 
-export const AuthServices = {
+export const authService = {
   loginUser,
   getMyProfile,
   changePassword,

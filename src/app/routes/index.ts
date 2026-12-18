@@ -1,6 +1,6 @@
 import express from "express";
 import { userRoutes } from "../modules/User/user.route";
-import { AuthRoutes } from "../modules/Auth/auth.routes";
+import { authRoutes } from "../modules/auth/auth.routes";
 import { NotificationRoutes } from "../modules/notification/notification.routes";
 import { subscriptionofferRoutes } from "../modules/subscriptionoffer/subscriptionoffer.routes";
 import { usersubscriptionRoutes } from "../modules/usersubscription/usersubscription.routes";
@@ -15,7 +15,7 @@ const moduleRoutes = [
 
   {
     path: "/auth",
-    route: AuthRoutes,
+    route: authRoutes,
   },
 
   {

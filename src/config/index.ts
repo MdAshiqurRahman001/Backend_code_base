@@ -36,6 +36,8 @@ export default {
 
     reset_pass_link: process.env.RESET_PASS_LINK,
 
+    frontend_base_url: process.env.FRONTEND_BASE_URL,
+
     emailSender: {
         email: process.env.EMAIL,
         app_pass: process.env.APP_PASS
